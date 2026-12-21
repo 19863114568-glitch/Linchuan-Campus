@@ -1,0 +1,6 @@
+node_modules/
+*.sqlite*
+*.glb
+.env*
+build/outdoor/*.html
+build/outdoor/*.jpg

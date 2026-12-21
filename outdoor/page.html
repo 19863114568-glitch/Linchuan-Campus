@@ -1,0 +1,100 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>漫游临川一中 · 上顿渡校区</title>
+<style>/*CSS*/</style>
+<body>
+<canvas id="world"></canvas>
+<div id="ui">
+<div id="marks"></div>
+<header class="panel"><span data-icon="school" aria-hidden="true"></span><div><b>临川一中</b><small>上顿渡校区</small></div>
+<button id="search" data-icon="search">找楼 <kbd>M</kbd></button></header>
+<nav><div id="mode" class="panel"><button id="fly" data-icon="fly">俯瞰</button><button id="walk" data-icon="walk">步行</button><button id="tour" data-icon="tour">巡游</button>
+</div><div class="panel" id="tools"><button id="light" data-icon="sun" title="切换光照"></button><button id="tags" data-icon="pin" title="地标标注"></button><button id="photo" data-icon="photo" title="保存照片 K"></button><button id="home" data-icon="home" title="全校总览"></button><button id="help" data-icon="help" title="操作说明"></button><button id="full" data-icon="full" title="全屏"></button></div>
+</nav>
+<section id="place" class="panel">
+<span id="number"></span><b id="spot"></b><button id="prev" data-icon="prev" title="上一站"></button><button id="next" data-icon="next" title="下一站"></button>
+</section>
+<div id="controls">
+<div id="hints"><div id="actionHint"></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13C1 3 9 0 10 7l-1 6zM5 16h4v2a2 2 0 0 1-4 0zM15 16c-4-11 6-14 6-6l-1 6zM16 19h4v1a2 2 0 0 1-4 0z"/></svg><span id="moveHint"></span></div></div>
+<div id="pad">
+<button data-key="KeyQ"><kbd>Q</kbd>下降</button><button data-key="KeyE"><kbd>E</kbd>上升</button>
+<button data-key="ShiftLeft"><kbd>Shift</kbd>加速</button>
+</div>
+<div id="skills" role="group" aria-label="步行操作">
+<button id="viewMode">第一人称 <kbd>V</kbd></button>
+<button id="front">看正面 <kbd>C</kbd></button>
+<button id="ride"><span>骑自行车</span><kbd>X</kbd></button>
+<button id="jump"><span>跳跃</span><kbd>空格</kbd></button>
+<button id="laugh">捧腹大笑 <kbd>L</kbd></button>
+<button id="soar"><span>飞行</span><kbd>空格</kbd></button>
+</div>
+<button id="fold" data-icon="fold" aria-expanded="true" title="收起操作栏 T" aria-label="收起操作栏"></button>
+</div>
+<button id="boardPrompt" hidden><kbd>E</kbd> 毕业留言板</button>
+<div id="targets" hidden></div>
+<section id="roomBar" class="panel" aria-label="高三9班室内互动" hidden></section>
+<button id="mini" title="展开校园地图 M" aria-label="展开校园地图"><canvas width="360" height="360" id="radar"></canvas><span id="north">N</span></button>
+<div id="stick"><div></div></div><div id="tip"></div>
+<dialog id="atlas" aria-labelledby="atlasTitle">
+<h2 id="atlasTitle">上顿渡校区 · 校园地图</h2>
+<button class="close" data-icon="x" aria-label="关闭校园地图"></button>
+<div id="paper"><canvas width="1120" height="1100" id="map"></canvas><small>点击地标定位，点击空地前往附近</small></div>
+<div id="directory">
+<input id="query" placeholder="搜索地标、教学楼、球场…" aria-label="搜索地点">
+<div id="atlasFilters" role="group" aria-label="地点筛选">
+<button id="allPlaces" aria-pressed="true">全部</button>
+<button id="enterablePlaces" aria-pressed="false">可进入</button>
+</div>
+<small id="resultCount" aria-live="polite"></small>
+<div id="results"></div>
+</div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle"><button class="close" data-icon="x" aria-label="关闭漫游指南"></button><h2 id="guideTitle">漫游指南</h2>
+<p><b>俯瞰</b>　按住鼠标左键原地转向，左右可转 360°，WASD 平移，按住 Q 下降、E 上升，Shift 加速，滚轮缩放，右键平移。双击地面落地，也可以点选楼宇或地标。</p>
+<p><b>步行</b>　选好角色后点击“开始漫游”。按 V 切换第一人称和第三人称，直接移动鼠标转向，Esc 释放鼠标，单击画面继续。滚轮调整远近。WASD 移动，Shift + W 奔跑/加速。手机横屏时，左手用摇杆移动，右手滑动画面转向。点全屏可尝试锁定横屏。</p>
+<p><b>角色</b>　再次点“步行”可换角色，也可按数字键切换。1 男生、2 女生、3 奶娃。按 C 看正面，移动恢复跟随。男生/女生按空格跳跃，按 X 骑车或下车。骑车时 W 前进、S 后退，A/D 转动车把。奶娃按 L 或右键捧腹大笑，空格起飞或降落，飞行时按住 Q 下降、E 上升，松开悬停。</p>
+<p><b>室内漫游</b>　在校园地图选择「可进入」，可直达高三 9 班（三教 302）、阶梯教室（若士楼）、风雨操场或食堂一层。进入高三 9 班后可用右下角面板操作室内设备，靠近物品时也可按 E 互动。</p>
+<p><b>毕业留言板</b>　步行到南门校训花坛前的展板旁，按 E 或点击提示，可写下留言或浏览留言墙。</p>
+<p><b>巡游</b>　自动切换校园景点，拖动或再次点击退出。</p>
+<p>F 切换视角　M 找楼　R 回到当前地标<br>K 拍照　T 隐藏或显示操作提示　H 隐藏界面　B 线框　P 暂停动态　右上角可全屏</p>
+<small>临川一中 · 上顿渡校区　室外示意模型<br>基于 V6 与校园照片，楼高及景观为估算。<br>地图参考 © OpenStreetMap contributors、Esri / Vantor<br>交互参考 mukiiiina / swjtu-3d　·　Three.js</small></dialog></div>
+<dialog id="alumni" aria-labelledby="alumniTitle">
+<button type="button" class="close" data-icon="x" aria-label="关闭留言板"></button>
+<small class="letterhead">临川一中　 /　 上顿渡校区</small>
+<h2 id="alumniTitle">你是哪一届毕业生？</h2>
+<div id="years"></div>
+<form id="letter" hidden autocomplete="off">
+<div class="details">
+<label>班级<input name="group" placeholder="如 高三（9）班" maxlength="24" required></label>
+<label>班主任<input name="teacher" placeholder="老师姓名" maxlength="24" required></label>
+<label>本人姓名<input name="author" maxlength="24" placeholder="你的名字" required></label>
+<label class="anon"><input type="checkbox" name="anon">匿名留言</label>
+</div>
+<label>留言<textarea name="message" maxlength="500" rows="5" placeholder="写下青春里的遗憾、想念的人，或一直没能当面说出的那句谢谢……" required></textarea></label>
+<small>匿名仅隐藏本人姓名。请勿填写电话、住址等隐私信息。</small>
+<footer><button type="button" id="backYear">重选届数</button><button class="active" id="publish">发布留言</button></footer>
+</form>
+<section id="letters" hidden>
+<div id="messages" aria-label="点击信封拆阅"></div>
+<div id="reading" hidden>
+<article tabindex="0"></article>
+<button id="returnLetters" data-icon="prev">返回留言墙</button>
+</div>
+<footer><button id="older">查看更多</button><button id="compose" class="active">我也想写</button></footer>
+</section>
+<button id="browse" data-icon="next">看看大家的留言</button>
+<small id="scope"></small><div role="status" id="letterStatus"></div>
+</dialog>
+<dialog id="picker" aria-labelledby="chooseTitle">
+<button class="close" data-icon="x" aria-label="取消选择"></button>
+<h2 id="chooseTitle">选择漫游角色</h2>
+<form id="chooseRole">
+<div id="choices" role="radiogroup" aria-labelledby="chooseTitle">
+<label><input type="radio" name="character" value="boy"><span><img src="boy.webp" alt=""></span><strong>男生</strong><small>步行 · 骑自行车</small></label>
+<label><input type="radio" name="character" value="girl"><span><img src="girl.webp" alt=""></span><strong>女生</strong><small>步行 · 骑自行车</small></label>
+<label><input type="radio" name="character" value="baby"><span><img src="baby.webp" alt=""></span><strong>奶娃</strong><small>飞行 · 捧腹大笑</small></label>
+</div>
+<footer><span data-icon="pin" id="origin"><b></b></span><button id="depart" type="submit" data-icon="next"><span>开始漫游</span></button></footer>
+</form>
+</dialog>
+<div id="load">临川一中<small>正在载入上顿渡校区…</small></div>
+<!-- LICENSE_HERE -->
+<script>/*APP*/</script></body></html>

@@ -1,0 +1,53 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
+const {spawn}=require('node:child_process')
+const dir='../build/outdoor/'
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+ const server=spawn(process.execPath,['board-server.cjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'18873',BOARD_DB:':memory:'},windowsHide:true})
+ try{
+  for(const shared of [false,true]){
+   const p=await browser.newPage({viewport:{width:1100,height:740}})
+   p.on('pageerror',e=>console.error(e.message))
+   const url=shared?'http://127.0.0.1:18873/':require('url').pathToFileURL(require('path').resolve(dir+'漫游临川一中.html')).href
+   await p.goto(url)
+   await p.waitForSelector('#load',{state:'detached',timeout:60000})
+   assert(await p.isHidden('#boardPrompt'))
+   await p.click('#search');await p.fill('#query','留言');await p.click('#results button')
+   await p.waitForSelector('#boardPrompt',{timeout:4000})
+   if(!shared)await p.screenshot({path:dir+'board.jpg'})
+   await p.keyboard.press('e')
+   assert.equal(await p.locator('#years button').count(),18)
+   if(!shared)await p.screenshot({path:dir+'years.jpg'})
+   await p.click(shared?'#years button:last-child':'#years button:first-child')
+   await p.fill('[name=group]','高三9班')
+   await p.fill('[name=teacher]','李老师')
+   await p.fill('[name=author]','测试姓名')
+   if(shared)await p.check('[name=anon]')
+   if(!shared)await p.screenshot({path:dir+'letter.jpg'})
+   await p.fill('[name=message]','谢谢老师！<b>青春</b>')
+   await p.click('#publish')
+   const cover=p.locator('#messages .envelope').first()
+   await cover.waitFor({timeout:4000})
+   assert.equal(await p.innerText('#messages'),(shared?'27':'10')+'届 · 高三9班')
+   assert(await p.isHidden('#reading'))
+   if(!shared)await p.screenshot({path:dir+'envelope.jpg'})
+   await cover.click()
+   assert.equal(await p.innerText('#reading p'),'谢谢老师！<b>青春</b>')
+   assert.equal(await p.innerText('#reading strong'),shared?'匿名':'测试姓名')
+   assert((await p.innerText('#reading small')).includes('李老师'))
+   await p.click('#returnLetters')
+   assert(await cover.isVisible()&&await p.isHidden('#reading'))
+   if(shared){
+    const visitor=await browser.newContext()
+    const rows=await (await visitor.request.get(url+'api/messages')).json()
+    assert.equal(rows.length,1);assert.equal(rows[0].year,27)
+    assert(!('author' in rows[0]))
+    assert.equal((await visitor.request.post(url+'api/messages',{data:{year:28}})).status(),400)
+    await visitor.close()
+   }
+   await p.keyboard.press('Escape');await p.click('#boardPrompt');await p.click('#browse')
+   await p.waitForSelector('#messages .envelope')
+   await p.close();console.log(shared?'shared passed':'offline passed')
+  }
+ }finally{server.kill();await browser.close()}
+})()
