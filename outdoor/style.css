@@ -1,5 +1,34 @@
 *{box-sizing:border-box}body{margin:0;overflow:hidden;color:#163d36;font:14px "Microsoft YaHei",sans-serif;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none;--gap:24px;--jade:#136452}#world,#marks,#load,#ui{position:fixed;inset:0}canvas{display:block;touch-action:none}#world{width:100%;height:100%;cursor:grab}#world:active{cursor:grabbing}#ui,#marks{pointer-events:none}button,input,.panel,dialog,#stick{pointer-events:auto}button,input{font:inherit;color:inherit;border:none;background:none}button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;height:40px;border-radius:12px;white-space:nowrap;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none}button:hover{background:#e1ece4}button svg{width:19px;height:19px;flex-shrink:0}button.active{background:var(--jade);color:white}button:focus-visible{outline:2px solid #e59541}.panel,dialog,#mini,.tag{background:#fffef8f5;border:1px solid #ffffffad;box-shadow:0 6px 24px #18302826,0 1px 4px #18302816;border-radius:17px}.panel{position:absolute;padding:6px;display:flex;align-items:center;gap:3px}kbd{font:11px system-ui;border:1px solid #ffffff66;padding:1px 4px;border-radius:4px}
 #ui{--edge:clamp(16px,1.25vw,24px)}
+#schedule{left:var(--edge);top:calc(var(--gap) + 68px);padding:4px;z-index:3;gap:2px}
+#schedule button{height:34px;gap:5px;font-weight:600;font-size:13px;padding:0 9px;font-variant-numeric:tabular-nums}
+#schedule button[aria-pressed=true]{background:var(--jade);color:white}
+#schedule button svg{width:16px;height:16px}
+#schedule #scheduleToggle{width:30px;padding:0}
+#scheduleToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#scheduleMenu{top:calc(100% + 7px);left:-1px;width:230px;display:block;padding:13px;max-height:calc(100dvh - 175px);overflow:auto}
+#timeSlider,#bellVolume{width:100%;accent-color:var(--jade);height:22px;cursor:pointer;margin:0 0 6px}
+.volumeTitle{margin:12px 2px 3px}
+#volumeValue{font-variant-numeric:tabular-nums;color:var(--jade)}
+#bellVolume{margin:0}
+#timeActions{display:flex;gap:5px;margin-bottom:14px}
+#timeActions button{flex:1;background:#e5efe8;padding:0 5px}
+#timeActions button:disabled{opacity:.5;cursor:default}
+#timeActions #runTime{background:var(--jade);color:white}
+#schedule [hidden]{display:none}
+.scheduleTitle,#rates,#samples{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.scheduleTitle{font-weight:bold;margin:0 2px 8px}
+.scheduleTitle small{font-weight:400;color:#49645c}
+#rates{padding-bottom:11px;border-bottom:1px solid #dce6dd;margin-bottom:11px}
+#rates button,#samples button{background:#e5efe8;flex:1}
+#schedule :is(#rates,#samples) button[aria-pressed=false]:hover{background:#d4e6da}
+#light:disabled{opacity:.5;cursor:default}
+@media(max-width:570px){#schedule{top:calc(var(--gap) + 100px)}}
+@media(min-width:571px) and (max-width:850px){#schedule{top:calc(var(--gap) + 108px)}}
+@media(pointer:coarse) and (orientation:landscape){
+ #schedule{top:calc(var(--gap) + 55px)}
+ #scheduleMenu{max-height:calc(100dvh - 130px);overflow:auto}
+}
 header,#place{left:var(--edge)}
 header.panel{top:var(--gap);padding:9px 10px;gap:11px}
 header>span{display:grid;place-items:center;background:var(--jade);color:white;border-radius:11px;width:38px;height:38px}

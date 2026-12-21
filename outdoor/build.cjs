@@ -53,7 +53,7 @@ if(pages){
  model="'"+packedModel.toString('base64')+"'"
 }
 const config=pages?'const campusApi='+JSON.stringify(require('./public-api.json'))+';':''
-const app=esbuild.buildSync({entryPoints:['main.js'],bundle:true,minify:true,write:false,target:'es2022'}).outputFiles[0].text
+const app=esbuild.buildSync({entryPoints:['main.js'],loader:{'.mp3':'binary'},bundle:true,minify:true,write:false,target:'es2022'}).outputFiles[0].text
 fs.writeFileSync(output,read('page.html').replace('<!--HEAD_PRELOAD-->',()=>preload).replace(/(boy|girl|baby)\.webp/g,file=>'data:image/webp;base64,'+fs.readFileSync(file).toString('base64')).replace('/*CSS*/',()=>read('style.css')).replace('/*APP*/',()=>`${config}const plan=${read(dir+'plan.json')},dataGLB=${model},modelBytes=${modelBytes},mask='${pack('walk.bin')}';\n${app.replaceAll('</script','<\\/script')}`).replace('LICENSE_HERE',()=>read('node_modules/three/LICENSE')))
 console.log(`Built ${output} (${(fs.statSync(output).size/1024).toFixed(1)} KB), model=${(packedModel.length/1048576).toFixed(2)} MB${builtUrl?`, url=${builtUrl}`:''}`)
 
