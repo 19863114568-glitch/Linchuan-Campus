@@ -2,34 +2,50 @@
 <link rel="preconnect" href="https://linchuan-campus-3d-hk.oss-cn-hongkong.aliyuncs.com" crossorigin><script>(function(){var u="https://linchuan-campus-3d-hk.oss-cn-hongkong.aliyuncs.com/campus.bin?v=1df60d31",fb="./campus.bin?v=1df60d31",c='linchuan-campus-v1';window.__campusUrl=u;window.__campusCache=c;window.__campusHit=false;function idbGet(){return new Promise(function(ok){try{var r=indexedDB.open('linchuan-campus-idb',1);r.onupgradeneeded=function(){r.result.createObjectStore('models')};r.onsuccess=function(){var g=r.result.transaction('models','readonly').objectStore('models').get(u);g.onsuccess=function(){ok(g.result||null)};g.onerror=function(){ok(null)}};r.onerror=function(){ok(null)}}catch(e){ok(null)}})}window.__campusReq=(async function(){try{if(window.caches){var cache=await caches.open(c);var hit=await cache.match(u);if(hit){window.__campusHit=true;document.documentElement.classList.add('cached-open');return hit}}}catch(e){}var buf=await idbGet();if(buf){window.__campusHit=true;document.documentElement.classList.add('cached-open');return new Response(buf,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(buf.byteLength)}})}return fetch(u,{mode:'cors'}).then(function(r){return r.ok?r:fetch(fb)}).catch(function(){return fetch(fb)})})()})()</script>
 <style>*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#163d36;font:14px "Microsoft YaHei",sans-serif;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none;--gap:24px;--jade:#136452}#world,#marks,#load,#ui{position:fixed;inset:0}canvas{display:block;touch-action:none}#world{width:100%;height:100%;cursor:grab}#world:active{cursor:grabbing}#ui,#marks{pointer-events:none}button,input,.panel,dialog,#stick{pointer-events:auto}button,input{font:inherit;color:inherit;border:none;background:none}button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;height:40px;border-radius:12px;white-space:nowrap;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none}button:hover{background:#e1ece4}button svg{width:19px;height:19px;flex-shrink:0}button.active{background:var(--jade);color:white}button:focus-visible{outline:2px solid #e59541}.panel,dialog,#mini,.tag{background:#fffef8f5;border:1px solid #ffffffad;box-shadow:0 6px 24px #18302826,0 1px 4px #18302816;border-radius:17px}.panel{position:absolute;padding:6px;display:flex;align-items:center;gap:3px}kbd{font:11px system-ui;border:1px solid #ffffff66;padding:1px 4px;border-radius:4px}
 #ui{--edge:clamp(16px,1.25vw,24px)}
-#schedule{left:var(--edge);top:calc(var(--gap) + 68px);padding:4px;z-index:3;gap:2px}
+#schedule{left:var(--edge);top:calc(var(--gap) + 68px);padding:4px;z-index:3;gap:2px;background:rgba(255,254,248,.48);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid rgba(255,255,255,.48);box-shadow:0 4px 14px rgba(16,42,36,.10)}
 #schedule button{height:34px;gap:5px;font-weight:600;font-size:13px;padding:0 9px;font-variant-numeric:tabular-nums}
-#schedule button[aria-pressed=true]{background:var(--jade);color:white}
+#schedule button:hover{background:rgba(255,255,255,.52)}
+#schedule button[aria-pressed=true]{background:rgba(19,100,82,.56);color:#fff;border:1px solid rgba(255,255,255,.26)}
 #schedule button svg{width:16px;height:16px}
 #schedule #scheduleToggle{width:30px;padding:0}
 #scheduleToggle[aria-expanded=true] svg{transform:rotate(180deg)}
-#scheduleMenu{top:calc(100% + 7px);left:-1px;width:230px;display:block;padding:13px;max-height:calc(100dvh - 175px);overflow:auto}
+#scheduleMenu{top:calc(100% + 7px);left:-1px;width:min(226px,calc(100vw - 2 * var(--edge)));display:block;padding:11px;max-height:calc(100dvh - 150px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(255,254,248,.58);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border:1px solid rgba(255,255,255,.52);box-shadow:0 8px 22px rgba(16,42,36,.12)}
 #timeSlider,#bellVolume{width:100%;accent-color:var(--jade);height:22px;cursor:pointer;margin:0 0 6px}
-.volumeTitle{margin:12px 2px 3px}
+.volumeTitle{margin:9px 2px 3px}
 #volumeValue{font-variant-numeric:tabular-nums;color:var(--jade)}
 #bellVolume{margin:0}
-#timeActions{display:flex;gap:5px;margin-bottom:14px}
-#timeActions button{flex:1;background:#e5efe8;padding:0 5px}
+#timeActions{display:flex;gap:5px;margin-bottom:10px}
+#timeActions button,#rates button,#samples button{flex:1;background:rgba(255,255,255,.44);border:1px solid rgba(20,61,54,.10)}
+#timeActions button{padding:0 5px}
 #timeActions button:disabled{opacity:.5;cursor:default}
-#timeActions #runTime{background:var(--jade);color:white}
+#timeActions #runTime{background:rgba(19,100,82,.56);color:#fff;border:1px solid rgba(255,255,255,.26)}
 #schedule [hidden]{display:none}
 .scheduleTitle,#rates,#samples{display:flex;align-items:center;justify-content:space-between;gap:5px}
-.scheduleTitle{font-weight:bold;margin:0 2px 8px}
+.scheduleTitle{font-weight:bold;margin:0 2px 6px}
 .scheduleTitle small{font-weight:400;color:#49645c}
-#rates{padding-bottom:11px;border-bottom:1px solid #dce6dd;margin-bottom:11px}
-#rates button,#samples button{background:#e5efe8;flex:1}
-#schedule :is(#rates,#samples) button[aria-pressed=false]:hover{background:#d4e6da}
+#rates{padding-bottom:9px;border-bottom:1px solid rgba(20,61,54,.12);margin-bottom:9px}
+#schedule :is(#rates,#samples) button[aria-pressed=false]:hover,#timeActions button:not(#runTime):not(:disabled):hover{background:rgba(255,255,255,.68)}
 #light:disabled{opacity:.5;cursor:default}
-@media(max-width:570px){#schedule{top:calc(var(--gap) + 100px)}}
-@media(min-width:571px) and (max-width:850px){#schedule{top:calc(var(--gap) + 108px)}}
-@media(pointer:coarse) and (orientation:landscape){
- #schedule{top:calc(var(--gap) + 55px)}
- #scheduleMenu{max-height:calc(100dvh - 130px);overflow:auto}
+@media(max-width:570px){
+ #schedule{top:calc(var(--gap) + 96px);padding:3px}
+ #schedule button{height:30px;font-size:12px;padding:0 7px;gap:4px}
+ #schedule #scheduleToggle{width:26px}
+ #scheduleMenu{top:calc(100% + 5px);max-height:calc(100dvh - 148px);padding:10px}
+}
+@media(min-width:571px) and (max-width:850px){#schedule{top:calc(var(--gap) + 64px)}}
+@media(pointer:coarse) and (orientation:landscape),(max-height:500px) and (orientation:landscape){
+ #schedule{top:calc(var(--gap) + 56px);padding:3px}
+ #schedule button{height:28px;font-size:12px;padding:0 7px;gap:4px}
+ #schedule button svg{width:14px;height:14px}
+ #schedule #scheduleToggle{width:26px}
+ #scheduleMenu{top:calc(100% + 5px);width:min(360px,calc(100vw - 2 * var(--edge)));max-height:calc(100dvh - 112px);padding:9px 10px}
+ #scheduleMenu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:11px;align-items:start}
+ #scheduleMenu .scheduleCol:nth-child(2){border-left:1px solid rgba(20,61,54,.12);padding-left:11px}
+ #scheduleMenu .scheduleTitle{font-size:12px;margin:0 1px 4px}
+ #scheduleMenu .volumeTitle{margin:8px 1px 3px}
+ #scheduleMenu #timeSlider,#scheduleMenu #bellVolume{height:18px;margin:0 0 4px}
+ #scheduleMenu #timeActions{margin-bottom:7px}
+ #scheduleMenu #rates{padding-bottom:0;border-bottom:none;margin-bottom:0}
 }
 header,#place{left:var(--edge)}
 header.panel{top:var(--gap);padding:9px 10px;gap:11px}
@@ -453,8 +469,23 @@ body.sim-landscape #ui #roomBar:not([hidden]){display:flex}
 body.sim-landscape #ui #roomBar button{min-width:48px;height:40px;padding:0 7px}
 body.sim-landscape #ui #tip{display:block;top:58px;font-size:11px}
 body.sim-landscape #ui.in-302 #tip{top:112px}
+body.sim-landscape #ui #schedule{left:var(--edge-l);top:calc(var(--gap) + 52px);padding:3px}
+body.sim-landscape #ui #schedule button{height:28px;font-size:12px;padding:0 7px;gap:4px}
+body.sim-landscape #ui #schedule button svg{width:14px;height:14px}
+body.sim-landscape #ui #schedule #scheduleToggle{width:26px}
+body.sim-landscape #ui #scheduleMenu{top:calc(100% + 5px);width:min(356px,calc(var(--sim-w,100vh) - var(--edge-l) - var(--edge-r)));max-height:calc(var(--sim-h,100vw) - 104px);padding:9px 10px}
+body.sim-landscape #ui #scheduleMenu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:11px;align-items:start}
+body.sim-landscape #ui #scheduleMenu .scheduleCol:nth-child(2){border-left:1px solid rgba(20,61,54,.12);padding-left:11px}
+body.sim-landscape #ui #scheduleMenu .scheduleTitle{font-size:12px;margin:0 1px 4px}
+body.sim-landscape #ui #scheduleMenu .volumeTitle{margin:8px 1px 3px}
+body.sim-landscape #ui #scheduleMenu #timeSlider,body.sim-landscape #ui #scheduleMenu #bellVolume{height:18px;margin:0 0 4px}
+body.sim-landscape #ui #scheduleMenu #timeActions{margin-bottom:7px}
+body.sim-landscape #ui #scheduleMenu #rates{padding-bottom:0;border-bottom:none;margin-bottom:0}
 body.pseudo-full #ui header.panel,body.pseudo-full #ui #mode,body.pseudo-full #ui #place,body.pseudo-full #ui #mini{display:none!important}
 body.pseudo-full #ui #tools{opacity:.9}
+body.pseudo-full #ui #schedule{top:var(--gap)}
+body.sim-landscape.pseudo-full #ui #schedule{top:var(--gap)}
+body.sim-landscape.pseudo-full #ui #scheduleMenu{max-height:calc(var(--sim-h,100vw) - 56px)}
 body.sim-landscape.pseudo-full #ui #roomBar{top:12px}
 </style>
 <body>
@@ -471,6 +502,7 @@ body.sim-landscape.pseudo-full #ui #roomBar{top:12px}
 <button id="bells" data-icon="bell" aria-pressed="false" title="开启自动铃声">铃声</button>
 <button id="scheduleToggle" data-icon="expand" aria-label="调整时间、倍速与铃声试听" aria-expanded="false" aria-controls="scheduleMenu"></button>
 <div id="scheduleMenu" class="panel" hidden>
+<div class="scheduleCol">
 <div class="scheduleTitle"><label for="timeSlider">校园时间</label><small id="dayPeriod">07:50 · 晴昼</small></div>
 <input id="timeSlider" type="range" min="470" max="1320" step="10" value="470" aria-valuetext="07:50">
 <div id="timeActions"><button id="earlier" disabled>−10 分</button><button id="runTime">开始</button><button id="later">+10 分</button></div>
@@ -478,10 +510,13 @@ body.sim-landscape.pseudo-full #ui #roomBar{top:12px}
 <div id="rates" role="group" aria-label="时间倍速">
 <button data-rate="10" aria-pressed="true">10 倍</button><button data-rate="20" aria-pressed="false">20 倍</button><button data-rate="40" aria-pressed="false">40 倍</button>
 </div>
+</div>
+<div class="scheduleCol">
 <div class="scheduleTitle">铃声试听<small id="bellStatus" role="status">自动铃声已关</small></div>
 <div id="samples"><button data-sound="start" aria-pressed="false">上课铃声</button><button data-sound="end" aria-pressed="false">下课铃声</button></div>
 <div class="scheduleTitle volumeTitle"><label for="bellVolume">铃声音量</label><output id="volumeValue" for="bellVolume">100%</output></div>
 <input id="bellVolume" type="range" min="0" max="100" value="100">
+</div>
 </div>
 </section>
 <section id="place" class="panel">
