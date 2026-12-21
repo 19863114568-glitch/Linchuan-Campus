@@ -281,13 +281,29 @@ async function start(){
  }
  for(const b of padButtons){
   const code=b.dataset.key
+  b.oncontextmenu=e=>e.preventDefault()
   b.onpointerdown=e=>{
+   if(e.pointerType!=='mouse'){
+    e.preventDefault()
+    if(tour)stop()
+    if(held.has(code)){held.delete(code);b.classList.remove('active')}
+    else{
+     if(code==='KeyQ'||code==='KeyE'){
+      const opp=code==='KeyQ'?'KeyE':'KeyQ'
+      held.delete(opp)
+      document.querySelector(`#pad button[data-key="${opp}"]`)?.classList.remove('active')
+     }
+     held.add(code);b.classList.add('active')
+    }
+    return
+   }
    if(e.button!==0)return
    if(tour)stop()
    b.setPointerCapture(e.pointerId);held.add(code);b.classList.add('active')
   }
-  b.onlostpointercapture=()=>{held.delete(code);b.classList.remove('active')}
+  b.onlostpointercapture=e=>{if(e.pointerType==='mouse'){held.delete(code);b.classList.remove('active')}}
  }
+ $('controls').oncontextmenu=e=>e.preventDefault()
  $('fold').onclick=()=>{
   const closed=$('controls').classList.toggle('folded')
   const label=closed?'展开操作栏':'收起操作栏'
@@ -369,10 +385,12 @@ async function start(){
  }
  let forceLand=false,pseudoFull=false
  const isCoarse=()=>matchMedia('(pointer:coarse)').matches
- const isSimLand=()=>forceLand&&innerHeight>innerWidth
- const viewW=()=>isSimLand()?innerHeight:innerWidth
- const viewH=()=>isSimLand()?innerWidth:innerHeight
- const toViewXY=(cx,cy)=>isSimLand()?[cy,innerWidth-cx]:[cx,cy]
+ const vpW=()=>Math.round(window.visualViewport?.width||innerWidth)
+ const vpH=()=>Math.round(window.visualViewport?.height||innerHeight)
+ const isSimLand=()=>forceLand&&vpH()>vpW()
+ const viewW=()=>isSimLand()?vpH():vpW()
+ const viewH=()=>isSimLand()?vpW():vpH()
+ const toViewXY=(cx,cy)=>isSimLand()?[cy,vpW()-cx]:[cx,cy]
  const toViewDelta=(dx,dy)=>isSimLand()?[dy,-dx]:[dx,dy]
  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement
  const canNativeFs=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)
@@ -403,10 +421,11 @@ async function start(){
   }else if(!pointers.size&&t-lastMotion>450&&renderer.getPixelRatio()!==fullRatio)renderer.setPixelRatio(fullRatio)
  }
  resize();window.onresize=()=>{
-  stick.onpointercancel();releasePad()
+  stick.onpointercancel()
   const fit=!walking&&!eyeOffset&&current==='ALL'&&dist===Math.max(648,594/camera.aspect)
   resize();syncOrientUI();if(fit)dist=Math.max(648,594/camera.aspect)
  }
+ window.visualViewport?.addEventListener('resize',()=>window.onresize())
  window.addEventListener('orientationchange',()=>setTimeout(()=>window.onresize(),120))
  function modes(){
   $('ui').classList.toggle('walking',walking)
@@ -416,6 +435,7 @@ async function start(){
  }
  function visit(id,foot=false,pt=null,smooth=true){
   if(foot)ensureWalkData()
+  releasePad()
   eyeOffset=null;pendingYaw=pendingTilt=bodyOffset=0
   const fromDist=walking?chase*range:dist
   flight.lift=flight.rise=flight.speed=flight.bank=0
@@ -801,7 +821,8 @@ async function start(){
   lastTap=performance.now()
  }
  const stick=$('stick')
- stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
+ stick.oncontextmenu=e=>e.preventDefault()
+ stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
  stick.onpointermove=e=>{
   if(!stick.hasPointerCapture(e.pointerId))return
   let box=stick.getBoundingClientRect()
@@ -1072,6 +1093,7 @@ async function start(){
   resize();syncOrientUI()
  }
  $('rotate').onclick=async()=>{
+  releasePad()
   if(forceLand){
    forceLand=false
    try{screen.orientation?.unlock?.()}catch{}
