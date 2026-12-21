@@ -6,20 +6,50 @@ import {campusStudents} from './avatar.js'
 import {buildClassrooms} from './classrooms.js'
 import {buildHall} from './hall.js'
 import {buildSurroundings} from './surroundings.js'
+async function saveCachedModel(url,cacheName,chunks){
+ if(!url||!chunks.length)return
+ try{
+  const blob=new Blob(chunks,{type:'application/octet-stream'})
+  if(window.caches){
+   const cache=await caches.open(cacheName)
+   const abs=new URL(url,location.href).href
+   const keys=await cache.keys()
+   await Promise.all(keys.filter(k=>k.url.includes('campus.bin')&&k.url!==abs).map(k=>cache.delete(k)))
+   await cache.put(url,new Response(blob,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(blob.size)}}))
+   return
+  }
+ }catch{}
+ try{
+  const buf=await new Blob(chunks).arrayBuffer()
+  const r=indexedDB.open('linchuan-campus-idb',1)
+  r.onupgradeneeded=()=>{r.result.createObjectStore('models')}
+  r.onsuccess=()=>{
+   const tx=r.result.transaction('models','readwrite'),store=tx.objectStore('models')
+   store.clear();store.put(buf,url)
+  }
+ }catch{}
+}
 export async function unpack(s,onProgress){
  if(typeof s!=='string'){
   const response=await s
   if(!response.ok)throw Error('Model download failed')
+  const fromCache=!!window.__campusHit
+  if(fromCache)return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const total=Number(response.headers.get('content-length'))||(typeof modelBytes==='number'?modelBytes:0)
   let stream=response.body
-  if(onProgress&&typeof TransformStream!=='undefined'&&stream){
+  if(typeof TransformStream!=='undefined'&&stream){
    let loaded=0,last=0
+   const chunks=[]
    stream=stream.pipeThrough(new TransformStream({
     transform(chunk,controller){
+     chunks.push(chunk.slice())
      loaded+=chunk.byteLength
      const now=performance.now()
-     if(now-last>50||loaded===total){last=now;onProgress(loaded,total)}
+     if(onProgress&&(now-last>50||loaded===total)){last=now;onProgress(loaded,total)}
      controller.enqueue(chunk)
+    },
+    flush(){
+     if(window.__campusUrl)saveCachedModel(window.__campusUrl,window.__campusCache||'linchuan-campus-v1',chunks)
     }
    }))
   }
@@ -149,11 +179,14 @@ export async function makeScene(canvas,onStage){
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.15,2200)
- onStage?.('download',0,typeof modelBytes==='number'?modelBytes:0)
+ const fromCache=!!window.__campusHit
+ if(!fromCache)onStage?.('download',0,typeof modelBytes==='number'?modelBytes:0)
  const raw=await unpack(dataGLB,(loaded,total)=>onStage?.('download',loaded,total))
  if(!isLCP3(raw))throw new Error('Unsupported campus model format')
- onStage?.('build')
- await new Promise(r=>requestAnimationFrame(r))
+ if(!window.__campusHit){
+  onStage?.('build')
+  await new Promise(r=>requestAnimationFrame(r))
+ }
  const decoded=decodeLCP3(raw)
  const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
  sun.target.position.set(0,0,105)

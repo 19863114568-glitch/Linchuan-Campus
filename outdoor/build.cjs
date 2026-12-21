@@ -27,10 +27,11 @@ let preload='',model,modelBytes=0
 if(pages){
  fs.mkdirSync('../docs',{recursive:true})
  fs.writeFileSync('../docs/campus.bin',packedModel)
+ fs.copyFileSync('./sw.js','../docs/sw.js')
  const ver=crypto.createHash('sha256').update(packedModel).digest('hex').slice(0,8)
  modelBytes=packedModel.length
  const url=`./campus.bin?v=${ver}`
- preload=`<link rel="preload" href="${url}" as="fetch" crossorigin>\n<script>window.__campusReq=fetch('${url}')</script>`
+ preload=`<script>(function(){var u='${url}',c='linchuan-campus-v1';window.__campusUrl=u;window.__campusCache=c;window.__campusHit=false;function idbGet(){return new Promise(function(ok){try{var r=indexedDB.open('linchuan-campus-idb',1);r.onupgradeneeded=function(){r.result.createObjectStore('models')};r.onsuccess=function(){var g=r.result.transaction('models','readonly').objectStore('models').get(u);g.onsuccess=function(){ok(g.result||null)};g.onerror=function(){ok(null)}};r.onerror=function(){ok(null)}}catch(e){ok(null)}})}window.__campusReq=(async function(){try{if(window.caches){var cache=await caches.open(c);var hit=await cache.match(u);if(hit){window.__campusHit=true;document.documentElement.classList.add('cached-open');return hit}}}catch(e){}var buf=await idbGet();if(buf){window.__campusHit=true;document.documentElement.classList.add('cached-open');return new Response(buf,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(buf.byteLength)}})}return fetch(u)})()})()</script>`
  model=`(window.__campusReq||fetch('${url}'))`
 }else{
  fs.mkdirSync(path.dirname(output),{recursive:true})

@@ -32,6 +32,7 @@ const pi=Math.PI,clamp=T.MathUtils.clamp,V=T.Vector3
 let timer
 function toast(s){clearTimeout(timer);$('tip').textContent=s;$('tip').style.opacity=1;timer=setTimeout(()=>$('tip').style.opacity=0,2700)}
 async function start(){
+ if(window.__campusHit)document.documentElement.classList.add('cached-open')
  const loadText=$('loadText'),loadFill=document.querySelector('#loadBar span')
  const setLoad=(stage,loaded=0,total=0)=>{
   if(stage==='download'){
@@ -1191,6 +1192,7 @@ async function start(){
   requestAnimationFrame(loop)
  }
  loop(last);$('load').remove()
+ if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
  if(params.has('map'))$('search').click()
 }
 start().catch(e=>{console.error(e);$('load').textContent='加载失败，请使用支持 WebGL 2 的浏览器并开启硬件加速。'})
