@@ -1,16 +1,59 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {decodeLCP3,isLCP3} from './model-codec.js'
 import {campusStudents} from './avatar.js'
 import {buildClassrooms} from './classrooms.js'
 import {buildHall} from './hall.js'
 import {buildSurroundings} from './surroundings.js'
-export async function unpack(s){
+async function saveCachedModel(url,cacheName,chunks){
+ if(!url||!chunks.length)return
+ try{
+  const blob=new Blob(chunks,{type:'application/octet-stream'})
+  if(window.caches){
+   const cache=await caches.open(cacheName)
+   const abs=new URL(url,location.href).href
+   const keys=await cache.keys()
+   await Promise.all(keys.filter(k=>k.url.includes('campus.bin')&&k.url!==abs).map(k=>cache.delete(k)))
+   await cache.put(url,new Response(blob,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(blob.size)}}))
+   return
+  }
+ }catch{}
+ try{
+  const buf=await new Blob(chunks).arrayBuffer()
+  const r=indexedDB.open('linchuan-campus-idb',1)
+  r.onupgradeneeded=()=>{r.result.createObjectStore('models')}
+  r.onsuccess=()=>{
+   const tx=r.result.transaction('models','readwrite'),store=tx.objectStore('models')
+   store.clear();store.put(buf,url)
+  }
+ }catch{}
+}
+export async function unpack(s,onProgress){
  if(typeof s!=='string'){
   const response=await s
   if(!response.ok)throw Error('Model download failed')
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const fromCache=!!window.__campusHit
+  if(fromCache)return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const total=Number(response.headers.get('content-length'))||(typeof modelBytes==='number'?modelBytes:0)
+  let stream=response.body
+  if(typeof TransformStream!=='undefined'&&stream){
+   let loaded=0,last=0
+   const chunks=[]
+   stream=stream.pipeThrough(new TransformStream({
+    transform(chunk,controller){
+     chunks.push(chunk.slice())
+     loaded+=chunk.byteLength
+     const now=performance.now()
+     if(onProgress&&(now-last>50||loaded===total)){last=now;onProgress(loaded,total)}
+     controller.enqueue(chunk)
+    },
+    flush(){
+     if(window.__campusUrl)saveCachedModel(window.__campusUrl,window.__campusCache||'linchuan-campus-v1',chunks)
+    }
+   }))
+  }
+  return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  }
  const bytes=Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -83,6 +126,7 @@ function buildingLevels(scene,buildings){
   for(const {geometry:g,material:m} of parts){
    if(/楼梯不锈钢|不锈钢栏杆|楼梯踢面|楼梯防滑条|楼梯侧帮|梯间墙裙|楼梯间陶砖隔墙|教室内墙|教室门木|教室地砖|讲台台阶|深灰金属/.test(m.name))continue
    const {position:p,normal:n}=g.attributes,index=g.index.array
+   const nArr=n.array,nScale=n.normalized?1/127:1
    const ids=new Int32Array(p.count).fill(-1)
    const rgb=m.color.toArray()
    if(/玻璃|浅窗/.test(m.name)){rgb[0]+=.03;rgb[1]+=.045;rgb[2]+=.06}
@@ -90,7 +134,7 @@ function buildingLevels(scene,buildings){
     if(ids[i]<0){
      ids[i]=positions.length/3
      positions.push(p.getX(i),p.getY(i),p.getZ(i))
-     normals.push(n.getX(i),n.getY(i),n.getZ(i))
+     normals.push(nArr[i*3]*nScale,nArr[i*3+1]*nScale,nArr[i*3+2]*nScale)
      colors.push(...rgb)
     }
     return ids[i]
@@ -127,7 +171,7 @@ function buildingLevels(scene,buildings){
  }
 }
 
-export async function makeScene(canvas){
+export async function makeScene(canvas,onStage){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.05
@@ -135,25 +179,45 @@ export async function makeScene(canvas){
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.15,2200)
- const root=(await new GLTFLoader().parseAsync(await unpack(dataGLB),'')).scene
- root.updateMatrixWorld()
+ const fromCache=!!window.__campusHit
+ if(!fromCache)onStage?.('download',0,typeof modelBytes==='number'?modelBytes:0)
+ const raw=await unpack(dataGLB,(loaded,total)=>onStage?.('download',loaded,total))
+ if(!isLCP3(raw))throw new Error('Unsupported campus model format')
+ if(!window.__campusHit){
+  onStage?.('build')
+  await new Promise(r=>requestAnimationFrame(r))
+ }
+ const decoded=decodeLCP3(raw)
  const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
  sun.target.position.set(0,0,105)
  scene.add(sun,sun.target,hemi)
  sun.castShadow=true
- const sr=innerWidth>800?3072:1536
+ const sr=innerWidth>800?2048:1536
  sun.shadow.mapSize.set(sr,sr)
  Object.assign(sun.shadow.camera,{left:-388,right:388,top:370,bottom:-370,near:10,far:1500})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.11
  sun.shadow.bias=-.00012
  let lake,mirror
- const closeDetails=[],batches=new Map(),surfaces=[],buildings=[],pillars=[],lamps=new Set(),time={value:0},evening={value:0}
- root.traverse(o=>{
-  if(!o.isMesh)return
-  const id=o.userData.layout_id||'',n=o.material.name
-  const porch=id==='HALL'&&/白模|浅灰|米白石材|礼堂石柱/.test(n)
-  const m=porch?o.material.clone():o.material
+ const closeDetails=[],surfaces=[],buildings=[],pillars=[],lamps=new Set(),time={value:0},evening={value:0}
+ for(const [x0,y0,z0,x1,y1,z1] of decoded.pillars)pillars.push(new T.Box3(new T.Vector3(x0,y0,z0),new T.Vector3(x1,y1,z1)))
+ let netTex=null
+ if(decoded.netBytes){
+  const blobUrl=URL.createObjectURL(new Blob([decoded.netBytes],{type:decoded.netMime||'image/png'}))
+  const img=new Image()
+  netTex=new T.Texture(img)
+  netTex.flipY=false;netTex.wrapS=netTex.wrapT=T.RepeatWrapping;netTex.colorSpace=T.SRGBColorSpace
+  img.onload=()=>{netTex.needsUpdate=true;URL.revokeObjectURL(blobUrl)}
+  img.src=blobUrl
+ }
+ const mats=decoded.mats.map(info=>{
+  const n=info.name,porch=!!info.porch
+  const m=new T.MeshStandardMaterial({name:n,roughness:info.rough,metalness:info.metal})
+  m.color.setRGB(info.color[0],info.color[1],info.color[2])
+  if(n==='菱形球网'){
+   m.transparent=true;m.opacity=info.opacity
+   if(netTex)m.map=netTex
+  }
   m.side=n==='菱形球网'?T.DoubleSide:T.FrontSide;m.roughness=n==='黑花岗岩'?.38:n==='汉白玉'?.68:.93
   if(n==='菱形球网'){m.depthWrite=false;m.forceSinglePass=true}
   if(n==='楼梯不锈钢'||n==='不锈钢栏杆'){m.roughness=.24;m.metalness=.35}
@@ -165,7 +229,9 @@ export async function makeScene(canvas){
   if(n==='若士楼地砖'){m.emissive=new T.Color(0x2a261e);m.emissiveIntensity=.22;m.roughness=.38;m.metalness=.06;m.side=T.DoubleSide}
   if(/窗灯|灯罩|礼堂檐灯/.test(n))lamps.add(m)
   const isWater=n.includes('水面')
+  let cacheKey=''
   if(porch||isWater||/灰白幕墙|红叶绿篱|陶砖|砖红|铺装|场地|草坪|玻璃|浅窗|窗灯|礼堂绿玻|走廊内墙|教室地砖|若士楼地砖|礼堂米黄石/.test(n)){
+   cacheKey=isWater?'water':porch?'hall-stone':n.includes('幕墙')?'curtain':n.includes('绿篱')?'hedge':n==='礼堂绿玻'?'hall-glass':n==='走廊内墙'?'corridor':/玻璃|窗灯|浅窗|翠绿玻璃/.test(n)?'glass':n==='教室地砖'?'tile60':n==='若士楼地砖'?'tile80':n==='礼堂米黄石'?'hall-seam':n.includes('铺装')?'pave':/场地|草坪/.test(n)?'turf':'brick'
    m.onBeforeCompile=shader=>{
     shader.uniforms.clockTime=time;shader.uniforms.evening=evening
     shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wp=position;')
@@ -221,33 +287,27 @@ export async function makeScene(canvas){
     :'diffuseColor.rgb*=.92+.1*grain+.03*sin(wp.y*32.);'
     shader.fragmentShader='varying vec3 wp; uniform float clockTime,evening;\n'+shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'+noise+style)
    }
-   m.customProgramCacheKey=()=>porch?'hall-stone':n
+   m.customProgramCacheKey=()=>cacheKey
   }
-  const g=o.geometry.clone().applyMatrix4(o.matrixWorld)
-  if(/廊柱|架空柱|高架立柱/.test(o.name)){g.computeBoundingBox();pillars.push(g.boundingBox.clone())}
-  for(const key in g.attributes)if(!['normal','position'].includes(key)&&!(n==='菱形球网'&&key==='uv'))g.deleteAttribute(key)
-  // Do not batch the small inscriptions together with distant walls of the same colour.
-  const range=/羽球网|餐桌枫木|餐厅钢架|方格吊顶|柱脚瓷砖|球线|网架钢|球柱/.test(n)?95:/POLICE|光 荣 榜|习近平|临川第一中学$/.test(o.name)?48:/校训金字|校徽绛红|铜字|花瓣/.test(n)||/^[不忘初心]$/.test(o.name)?105
-    :/瓦楞/.test(n)?125:/花簇|芦苇|红檵木|红叶石楠|溪岸灌木|金叶女贞|连廊灌木|连廊红檵木/.test(n)?140:/校界栏杆|礼堂檐灯/.test(n)||o.name.includes('中央栏杆竖档')?165:0
-  if(n==='校界栏杆'){
-   for(const section of railSections(g)){
-    const mesh=new T.Mesh(section,m)
-    mesh.receiveShadow=true
-    closeDetails.push({mesh,range})
-    scene.add(mesh)
-   }
-   return
-  }
-  const key=n+'|'+id+'|'+range
-  if(!batches.has(key))batches.set(key,{m,id,range,geos:[]})
-  batches.get(key).geos.push(g)
+  return m
  })
- for(const {m,id,range,geos} of batches.values()){
-  const mesh=new T.Mesh(geos.length===1?geos[0]:mergeGeometries(geos),m)
-  if(range){
-   mesh.geometry.computeBoundingBox()
+ for(const b of decoded.batches){
+  const m=mats[b.m],id=b.id,range=b.r
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(b.pos,3))
+  g.setAttribute('normal',new T.Int8BufferAttribute(b.norm,3,true))
+  if(b.uv)g.setAttribute('uv',new T.BufferAttribute(b.uv,2))
+  g.setIndex(new T.BufferAttribute(b.idx,1))
+  g.computeBoundingBox()
+  g.computeBoundingSphere()
+  const mesh=new T.Mesh(g,m)
+  if(b.rail){
+   mesh.receiveShadow=true
    closeDetails.push({mesh,range})
+   scene.add(mesh)
+   continue
   }
+  if(range)closeDetails.push({mesh,range})
   if(m.name==='湖水面'){
    lake=mesh
    mirror=lakeMirror(mesh.geometry,time)

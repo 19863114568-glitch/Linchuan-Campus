@@ -1,4 +1,5 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>漫游临川一中 · 上顿渡校区</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>漫游临川一中 · 上顿渡校区</title>
+<!--HEAD_PRELOAD-->
 <style>/*CSS*/</style>
 <body>
 <canvas id="world"></canvas>
@@ -7,7 +8,7 @@
 <header class="panel"><span data-icon="school" aria-hidden="true"></span><div><b>临川一中</b><small>上顿渡校区</small></div>
 <button id="search" data-icon="search">找楼 <kbd>M</kbd></button></header>
 <nav><div id="mode" class="panel"><button id="fly" data-icon="fly">俯瞰</button><button id="walk" data-icon="walk">步行</button><button id="tour" data-icon="tour">巡游</button>
-</div><div class="panel" id="tools"><button id="light" data-icon="sun" title="切换光照"></button><button id="tags" data-icon="pin" title="地标标注"></button><button id="photo" data-icon="photo" title="保存照片 K"></button><button id="home" data-icon="home" title="全校总览"></button><button id="help" data-icon="help" title="操作说明"></button><button id="full" data-icon="full" title="全屏"></button></div>
+</div><div class="panel" id="tools"><button id="light" data-icon="sun" title="切换光照"></button><button id="tags" data-icon="pin" title="地标标注"></button><button id="photo" data-icon="photo" title="保存照片 K"></button><button id="home" data-icon="home" title="全校总览"></button><button id="help" data-icon="help" title="操作说明"></button><button id="rotate" data-icon="rotate" title="切换横屏" aria-label="切换横屏"></button><button id="full" data-icon="full" title="全屏" aria-label="全屏"></button></div>
 </nav>
 <section id="schedule" class="panel" aria-label="校园作息">
 <button id="campusTime" data-icon="clock" aria-pressed="false" title="开启校园时间"><span>时间</span></button>
@@ -68,7 +69,7 @@
 <dialog id="guide" aria-labelledby="guideTitle"><button class="close" data-icon="x" aria-label="关闭漫游指南"></button><h2 id="guideTitle">漫游指南</h2>
 <p><b>鼠标</b>　左键点击场景，隐藏鼠标并跟随鼠标转向。按 Alt 或 Esc 释放鼠标，视角停止跟随。再次左键点击场景恢复。</p>
 <p><b>俯瞰</b>　WASD 平移，按住 Q 下降、E 上升，Shift 加速，滚轮缩放，锁定后按住右键平移。双击地面落地，也可以点选地标。</p>
-<p><b>步行</b>　选好角色后点击“开始漫游”。按 V 切换第一人称和第三人称，左键点击场景后移动鼠标转向，Alt 释放鼠标。滚轮调整远近。WASD 移动，Shift + W 奔跑/加速。手机横屏时，左手用摇杆移动，右手滑动画面转向。点全屏可尝试锁定横屏。</p>
+<p><b>步行</b>　选好角色后点击“开始漫游”。按 V 切换第一人称和第三人称，左键点击场景后移动鼠标转向，Alt 释放鼠标。滚轮调整远近。WASD 移动，Shift + W 奔跑/加速。手机端可点击右上角横屏按钮切换横屏，横屏下也可点击全屏按钮沉浸浏览，左手用摇杆移动，右手滑动画面转向。</p>
 <p><b>角色</b>　再次点“步行”可换角色，也可按数字键切换。1 男生、2 女生、3 奶娃。按 C 看正面，移动恢复跟随。男生/女生按空格跳跃，按 X 骑车或下车。骑车时 W 前进、S 后退，A/D 转动车把。奶娃按 L 或右键捧腹大笑，空格起飞或降落，飞行时按住 Q 下降、E 上升，松开悬停。</p>
 <p><b>室内漫游</b>　在校园地图选择「可进入」，可直达高三 9 班（三教 302）、阶梯教室（若士楼）、风雨操场或食堂一层。进入高三 9 班后可用右下角面板操作室内设备，靠近物品时也可按 E 互动。</p>
 <p><b>毕业留言板</b>　步行到南门校训花坛前的展板旁，按 E 或点击提示，可写下留言或浏览留言墙。</p>
@@ -96,11 +97,12 @@
 <div id="messages" aria-label="点击信封拆阅"></div>
 <div id="reading" hidden>
 <article tabindex="0"></article>
-<button id="returnLetters" data-icon="prev">返回留言墙</button>
+<div class="readActions"><button id="returnLetters" data-icon="prev">返回留言墙</button><button id="deleteLetter" hidden>删除留言</button></div>
 </div>
-<footer><button id="older">查看更多</button><button id="compose" class="active">我也想写</button></footer>
+<footer><button id="switchLetters">我的留言</button><button id="older">查看更多</button><button id="compose" class="active">我也想写</button></footer>
 </section>
-<button id="browse" data-icon="next">看看大家的留言</button>
+<div class="letterLinks"><button id="browse" data-icon="next">看看大家的留言</button><button id="mine">我的留言</button></div>
+<small>每个浏览器最多保留 3 条，删除后可补写。换设备或清除浏览器数据后无法管理原留言。</small>
 <small id="scope"></small><div role="status" id="letterStatus"></div>
 </dialog>
 <dialog id="picker" aria-labelledby="chooseTitle">
@@ -115,6 +117,6 @@
 <footer><span data-icon="pin" id="origin"><b></b></span><button id="depart" type="submit" data-icon="next"><span>开始漫游</span></button></footer>
 </form>
 </dialog>
-<div id="load">临川一中<small>正在载入上顿渡校区…</small></div>
+<div id="load">临川一中<small id="loadText">正在连接校园模型…</small><div id="loadBar"><span></span></div></div>
 <!-- LICENSE_HERE -->
 <script>/*APP*/</script></body></html>
