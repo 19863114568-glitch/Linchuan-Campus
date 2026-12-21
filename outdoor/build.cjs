@@ -31,7 +31,7 @@ function normalizeModelUrl(raw){
  else if(!/\.bin$/i.test(u.pathname))u.pathname+='/campus.bin'
  return u.toString()
 }
-let preload='',model,modelBytes=0,builtUrl=''
+let preload='',model,modelBytes=0,builtUrl='',bellConfig=''
 if(pages){
  fs.mkdirSync('../docs',{recursive:true})
  fs.writeFileSync('../docs/campus.bin',packedModel)
@@ -42,6 +42,17 @@ if(pages){
  const baseModelUrl=normalizeModelUrl(rawModelUrl)
  const url=baseModelUrl?`${baseModelUrl}${baseModelUrl.includes('?')?'&':'?'}v=${ver}`:fallbackUrl
  builtUrl=url
+ const bellFiles={start:['上课铃声.mp3','bell-start.mp3'],end:['下课铃声.mp3','bell-end.mp3']}
+ const bellAssets={}
+ for(const [k,[src,out]] of Object.entries(bellFiles)){
+  const buf=fs.readFileSync(src)
+  fs.writeFileSync('../docs/'+out,buf)
+  const v=crypto.createHash('sha256').update(buf).digest('hex').slice(0,8)
+  const fb=`./${out}?v=${v}`
+  const oss=baseModelUrl?new URL(`${out}?v=${v}`,baseModelUrl).toString():''
+  bellAssets[k]=oss?[oss,fb]:[fb]
+ }
+ bellConfig=`const bellUrls=${JSON.stringify(bellAssets)};`
  const preconnect=baseModelUrl?`<link rel="preconnect" href="${new URL(baseModelUrl).origin}" crossorigin>`:''
  const fetchJs=baseModelUrl
   ?`fetch(u,{mode:'cors'}).then(function(r){return r.ok?r:fetch(fb)}).catch(function(){return fetch(fb)})`
@@ -52,8 +63,12 @@ if(pages){
  fs.mkdirSync(path.dirname(output),{recursive:true})
  model="'"+packedModel.toString('base64')+"'"
 }
-const config=pages?'const campusApi='+JSON.stringify(require('./public-api.json'))+';':''
-const app=esbuild.buildSync({entryPoints:['main.js'],loader:{'.mp3':'binary'},bundle:true,minify:true,write:false,target:'es2022'}).outputFiles[0].text
+const config=pages?'const campusApi='+JSON.stringify(require('./public-api.json'))+';'+bellConfig:''
+;(async()=>{
+const app=pages
+ ?(await esbuild.build({entryPoints:['main.js'],plugins:[{name:'external-mp3',setup(b){b.onLoad({filter:/\.mp3$/},()=>({contents:'export default null',loader:'js'}))}}],bundle:true,minify:true,write:false,target:'es2022'})).outputFiles[0].text
+ :esbuild.buildSync({entryPoints:['main.js'],loader:{'.mp3':'binary'},bundle:true,minify:true,write:false,target:'es2022'}).outputFiles[0].text
 fs.writeFileSync(output,read('page.html').replace('<!--HEAD_PRELOAD-->',()=>preload).replace(/(boy|girl|baby)\.webp/g,file=>'data:image/webp;base64,'+fs.readFileSync(file).toString('base64')).replace('/*CSS*/',()=>read('style.css')).replace('/*APP*/',()=>`${config}const plan=${read(dir+'plan.json')},dataGLB=${model},modelBytes=${modelBytes},mask='${pack('walk.bin')}';\n${app.replaceAll('</script','<\\/script')}`).replace('LICENSE_HERE',()=>read('node_modules/three/LICENSE')))
 console.log(`Built ${output} (${(fs.statSync(output).size/1024).toFixed(1)} KB), model=${(packedModel.length/1048576).toFixed(2)} MB${builtUrl?`, url=${builtUrl}`:''}`)
+})().catch(e=>{console.error(e);process.exit(1)})
 
