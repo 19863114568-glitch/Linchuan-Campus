@@ -69,7 +69,7 @@ h2{margin:0 0 18px}
  #query{padding:7px 10px}
 }
 #stick{display:none;position:fixed;bottom:115px;left:32px;border:2px solid #fff9;width:100px;height:100px;border-radius:50%;background:#20423f50;touch-action:none;place-items:center}#stick div{width:40px;height:40px;border-radius:50%;background:ivory}
-#load{background:#123d38;color:#fff9e6;display:grid;align-content:center;text-align:center;font:700 32px SimSun,serif;letter-spacing:6px}#load small{font:14px system-ui;letter-spacing:2px;color:#c5e3cb;margin-top:16px}
+#load{background:#123d38;color:#fff9e6;display:grid;align-content:center;justify-items:center;text-align:center;font:700 32px SimSun,serif;letter-spacing:6px}#load small{font:14px system-ui;letter-spacing:1.5px;color:#c5e3cb;margin-top:16px}#loadBar{width:min(220px,64vw);height:5px;margin-top:14px;background:#ffffff26;border-radius:99px;overflow:hidden}#loadBar span{display:block;height:100%;width:0%;background:#c5e3cb;border-radius:99px;transition:width .12s linear}
 @media(max-width:850px){body{--gap:12px}#tip{bottom:194px}#stick{bottom:152px}#place .disabled{display:none}.walking #place{display:none}kbd{display:none}}
 
 #ui #tip{bottom:auto;top:calc(var(--gap) + 65px)}
@@ -194,7 +194,11 @@ h2{margin:0 0 18px}
 #years{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 #years button{height:48px;border:1px solid #c9d8cd;background:#f0f5eb;border-radius:9px;font-weight:bold;padding:0}
 #years button:hover,#years button:focus-visible{background:#136452;color:white}
-#browse{margin:14px auto 0;flex-direction:row-reverse;font-weight:bold;color:var(--jade)}
+.letterLinks,.readActions{display:flex;justify-content:space-between;align-items:center}
+.letterLinks{margin:10px 0;flex-wrap:wrap}
+#mine{background:#e7eee6}
+#deleteLetter{color:#992e20;background:#fae6de;margin-top:12px}
+#browse{flex-direction:row-reverse;font-weight:bold;color:var(--jade)}
 #scope{border-top:1px solid #e3dfd2;padding-top:12px;margin-top:14px}
 #letterStatus{color:#a23c32;margin-top:5px}
 #alumni footer,.anon{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
@@ -219,6 +223,7 @@ h2{margin:0 0 18px}
 #reading p{text-align:left;white-space:pre-wrap;line-height:2;margin:0 0 22px;background:repeating-linear-gradient(transparent 0 calc(2em - 1px),#e8dfcf calc(2em - 1px) 2em)}
 #reading strong{color:#98382e}
 #returnLetters{margin-top:12px}
+#letters footer{flex-wrap:wrap}
 #compose{margin-left:auto}
 @media(max-width:520px){
  #alumni{padding:20px 16px}
@@ -304,3 +309,57 @@ h2{margin:0 0 18px}
  #ui #tools button{width:28px}
  #ui #controls button{padding:0 8px;font-size:12px}
 }
+@media not all and (pointer:coarse){
+ #rotate{display:none}
+}
+body.sim-landscape #world,body.sim-landscape #ui,body.sim-landscape #load{
+ position:fixed;top:0;left:0;right:auto;bottom:auto;
+ width:var(--sim-w,100vh);height:var(--sim-h,100vw);
+ transform-origin:0 0;transform:translateX(var(--sim-h,100vw)) rotate(90deg);
+}
+body.sim-landscape dialog[open]{
+ position:fixed;inset:0;margin:auto;
+ width:min(760px,calc(var(--sim-w,100vh) - 24px));max-width:none;
+ max-height:calc(var(--sim-h,100vw) - 20px);
+ transform:rotate(90deg);transform-origin:center center;
+}
+body.sim-landscape #atlas[open]{
+ width:calc(var(--sim-w,100vh) - 24px);height:calc(var(--sim-h,100vw) - 20px);
+ grid-template:auto minmax(0,1fr) / minmax(0,1fr) minmax(200px,28%);
+ gap:8px 12px;padding:10px 14px;
+}
+body.sim-landscape #atlasTitle{font-size:18px}
+body.sim-landscape #directory{gap:5px}
+body.sim-landscape #query{padding:7px 10px}
+body.sim-landscape #picker{padding:16px 20px;border-radius:20px}
+body.sim-landscape #picker h2{font-size:20px;margin-bottom:12px}
+body.sim-landscape #choices{grid-template-columns:repeat(3,1fr);gap:10px}
+body.sim-landscape #choices label{display:flex;flex-direction:column;padding:10px 0}
+body.sim-landscape #choices span{height:clamp(72px,calc(var(--sim-h,100vw) - 210px),150px)}
+body.sim-landscape #choices span:before{width:auto;height:100%}
+body.sim-landscape #choices strong{align-self:center;font-size:16px;margin:4px 0 1px}
+body.sim-landscape #choices small{align-self:center;font-size:11px}
+body.sim-landscape #picker footer{margin-top:12px}
+body.sim-landscape #ui{--edge:max(14px,env(safe-area-inset-top),env(safe-area-inset-bottom));--gap:10px}
+body.sim-landscape #ui nav{flex-direction:row;align-items:center;gap:8px}
+body.sim-landscape #ui nav button{height:34px;padding:0 10px}
+body.sim-landscape #ui #tools{flex-direction:row}
+body.sim-landscape #ui #tools button{width:32px;padding:0}
+body.sim-landscape #ui header{padding:5px 7px;gap:6px;flex-direction:row}
+body.sim-landscape #ui header>span,body.sim-landscape #ui header small,body.sim-landscape #ui #mini,body.sim-landscape #ui #place{display:none}
+body.sim-landscape #ui header b{font-size:18px}
+body.sim-landscape #ui #search{margin:0;width:auto;height:34px;padding:0 9px}
+body.sim-landscape #ui #stick{bottom:20px;left:calc(var(--edge) + 12px)}
+body.sim-landscape #ui #controls{left:auto;right:calc(var(--edge) + 43px);bottom:16px;max-width:calc(var(--sim-w,100vh) - 180px);transform:none;align-items:flex-end;gap:8px}
+body.sim-landscape #ui #controls button{padding:0 11px;flex-direction:row;height:40px;font-size:12px;border-radius:22px;background:#0a233bb3;min-width:0}
+body.sim-landscape #ui #controls button:is(.active,:active){background:#fffdf0;color:#143443}
+body.sim-landscape #ui #controls #fold{width:36px;min-width:36px;padding:0;left:calc(100% + 5px)}
+body.sim-landscape #ui #controls.folded{right:var(--edge)}
+body.sim-landscape #ui #roomBar{bottom:auto;left:50%;right:auto;top:56px;transform:translateX(-50%);width:max-content}
+body.sim-landscape #ui #roomBar:not([hidden]){display:flex}
+body.sim-landscape #ui #roomBar button{min-width:48px;height:40px;padding:0 7px}
+body.sim-landscape #ui #tip{display:block;top:58px;font-size:11px}
+body.sim-landscape #ui.in-302 #tip{top:112px}
+body.pseudo-full #ui header.panel,body.pseudo-full #ui #mode,body.pseudo-full #ui #place,body.pseudo-full #ui #mini{display:none!important}
+body.pseudo-full #ui #tools{opacity:.9}
+body.sim-landscape.pseudo-full #ui #roomBar{top:12px}
