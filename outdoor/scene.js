@@ -369,7 +369,8 @@ export async function makeScene(canvas,onStage){
  const box=new T.BoxGeometry()
  const surroundings=buildSurroundings(scene,plan),cityGround=new T.Color(0xd7dfda)
  const moves=[]
- const students=campusStudents(scene,camera,frustum)
+ const wardrobe=[]
+ const students=campusStudents(scene,camera,frustum,wardrobe)
  // All 14 cars use the same six parts. One instance buffer also serves the mirror.
  const cars=new T.InstancedMesh(box,new T.MeshLambertMaterial(),14*6)
  const part=new T.Object3D(),car=new T.Object3D(),paint=new T.Color()
@@ -438,60 +439,67 @@ export async function makeScene(canvas,onStage){
    ['#183623','#265232','#3c723e','#5b924e'],
    ['#3a5b24','#557e2e','#7ba33b','#a5c653'], // weeping willow (垂柳)
   ]
-  palettes.forEach((pal,q)=>{
-   const ox=(q%3)*cw,oy=Math.floor(q/3)*ch,cx=ox+cw/2
-   if(q===4){
-    // Natural rounded weeping willow dome with wispy short trailing fronds (trunk stays visible below).
-    ac.strokeStyle='#4c3a2a';ac.lineCap='round'
-    for(const [dx,dy,w] of [[0,-165,10],[-62,-130,7],[65,-128,7],[-104,-82,5],[106,-84,5]]){
-     ac.lineWidth=w;ac.beginPath();ac.moveTo(cx,oy+472);ac.quadraticCurveTo(cx+dx*.4,oy+472+dy*.62,cx+dx,oy+318+dy*.45);ac.stroke()
+  const crownSeed=s
+  function paintCrowns(colors){
+   ac.clearRect(0,0,1024,1024)
+   s=crownSeed
+   palettes.forEach((natural,q)=>{
+    const pal=colors||natural
+    const ox=(q%3)*cw,oy=Math.floor(q/3)*ch,cx=ox+cw/2
+    if(q===4){
+     // Natural rounded weeping willow dome with wispy short trailing fronds (trunk stays visible below).
+     ac.strokeStyle='#4c3a2a';ac.lineCap='round'
+     for(const [dx,dy,w] of [[0,-165,10],[-62,-130,7],[65,-128,7],[-104,-82,5],[106,-84,5]]){
+      ac.lineWidth=w;ac.beginPath();ac.moveTo(cx,oy+472);ac.quadraticCurveTo(cx+dx*.4,oy+472+dy*.62,cx+dx,oy+318+dy*.45);ac.stroke()
+     }
+     // Rounded leafy upper crown dome (oy+55..oy+325)
+     for(let j=0;j<280;j++){
+      const a=rnd()*Math.PI*2,rad=Math.pow(rnd(),.58)
+      const lx=cx+Math.cos(a)*rad*(cw*.42)+(rnd()-.5)*16
+      const ly=oy+192+Math.sin(a)*rad*128+(rnd()-.5)*14
+      if(ly>oy+332||ly<oy+48||lx<ox+18||lx>ox+cw-18)continue
+      const tier=Math.min(3,Math.max(0,Math.floor((1-(ly-oy)/345)*3.4+rnd()*.9)))
+      ac.fillStyle=pal[tier]
+      ac.save();ac.translate(lx,ly);ac.rotate(rnd()*Math.PI)
+      ac.beginPath();ac.ellipse(0,0,10+rnd()*14,5+rnd()*8,0,0,Math.PI*2);ac.fill();ac.restore()
+     }
+     // Delicate short draping willow shoots hanging just below the crown edge
+     for(let j=0;j<42;j++){
+      const sx=ox+34+rnd()*(cw-68)
+      const dist=Math.abs(sx-cx)/(cw*.44)
+      if(dist>1)continue
+      const topY=oy+158+dist*dist*68+rnd()*36
+      const len=65+rnd()*60
+      const sway=(rnd()-.5)*14
+      ac.strokeStyle=pal[Math.min(3,Math.floor(rnd()*3.2))]
+      ac.lineWidth=1.8+rnd()*1.0
+      ac.beginPath();ac.moveTo(sx,topY);ac.quadraticCurveTo(sx+sway,topY+len*.55,sx+sway*.5,Math.min(oy+362,topY+len));ac.stroke()
+      for(let k=0;k<7;k++){
+       const tt=k/6,lx=sx+sway*tt*(1-tt*.3),ly=topY+len*tt
+       if(ly>oy+362)break
+       ac.fillStyle=pal[Math.min(3,Math.max(0,Math.floor((1-tt)*2.2+rnd()*1.5)))]
+       ac.beginPath();ac.ellipse(lx+(rnd()-.5)*4,ly,3.5+rnd()*3.0,5.0+rnd()*4.0,(rnd()-.5)*.5,0,Math.PI*2);ac.fill()
+      }
+     }
+     return
     }
-    // Rounded leafy upper crown dome (oy+55..oy+325)
-    for(let j=0;j<280;j++){
-     const a=rnd()*Math.PI*2,rad=Math.pow(rnd(),.58)
-     const lx=cx+Math.cos(a)*rad*(cw*.42)+(rnd()-.5)*16
-     const ly=oy+192+Math.sin(a)*rad*128+(rnd()-.5)*14
-     if(ly>oy+332||ly<oy+48||lx<ox+18||lx>ox+cw-18)continue
-     const tier=Math.min(3,Math.max(0,Math.floor((1-(ly-oy)/345)*3.4+rnd()*.9)))
+    ac.strokeStyle='#4a3728';ac.lineCap='round'
+    for(const [dx,dy,w] of [[0,-165,11],[-68,-115,7],[72,-120,7],[-105,-58,5],[102,-65,5],[-34,-210,5],[38,-205,5]]){
+     ac.lineWidth=w;ac.beginPath();ac.moveTo(cx,oy+472);ac.quadraticCurveTo(cx+dx*.4,oy+472+dy*.6,cx+dx,oy+300+dy*.6);ac.stroke()
+    }
+    for(let j=0;j<420;j++){
+     const a=rnd()*Math.PI*2,rad=Math.pow(rnd(),.60)
+     const lx=cx+Math.cos(a)*rad*(cw*.42)+(rnd()-.5)*22
+     const ly=oy+212+Math.sin(a)*rad*175+(rnd()-.5)*20
+     if(ly>oy+408||ly<oy+26||lx<ox+18||lx>ox+cw-18)continue
+     const tier=Math.min(3,Math.max(0,Math.floor((1-(ly-oy)/430)*3.4+rnd()*.95)))
      ac.fillStyle=pal[tier]
      ac.save();ac.translate(lx,ly);ac.rotate(rnd()*Math.PI)
-     ac.beginPath();ac.ellipse(0,0,10+rnd()*14,5+rnd()*8,0,0,Math.PI*2);ac.fill();ac.restore()
+     ac.beginPath();ac.ellipse(0,0,11+rnd()*18,6+rnd()*11,0,0,Math.PI*2);ac.fill();ac.restore()
     }
-    // Delicate short draping willow shoots hanging just below the crown edge
-    for(let j=0;j<42;j++){
-     const sx=ox+34+rnd()*(cw-68)
-     const dist=Math.abs(sx-cx)/(cw*.44)
-     if(dist>1)continue
-     const topY=oy+158+dist*dist*68+rnd()*36
-     const len=65+rnd()*60
-     const sway=(rnd()-.5)*14
-     ac.strokeStyle=pal[Math.min(3,Math.floor(rnd()*3.2))]
-     ac.lineWidth=1.8+rnd()*1.0
-     ac.beginPath();ac.moveTo(sx,topY);ac.quadraticCurveTo(sx+sway,topY+len*.55,sx+sway*.5,Math.min(oy+362,topY+len));ac.stroke()
-     for(let k=0;k<7;k++){
-      const tt=k/6,lx=sx+sway*tt*(1-tt*.3),ly=topY+len*tt
-      if(ly>oy+362)break
-      ac.fillStyle=pal[Math.min(3,Math.max(0,Math.floor((1-tt)*2.2+rnd()*1.5)))]
-      ac.beginPath();ac.ellipse(lx+(rnd()-.5)*4,ly,3.5+rnd()*3.0,5.0+rnd()*4.0,(rnd()-.5)*.5,0,Math.PI*2);ac.fill()
-     }
-    }
-    return
-   }
-   ac.strokeStyle='#4a3728';ac.lineCap='round'
-   for(const [dx,dy,w] of [[0,-165,11],[-68,-115,7],[72,-120,7],[-105,-58,5],[102,-65,5],[-34,-210,5],[38,-205,5]]){
-    ac.lineWidth=w;ac.beginPath();ac.moveTo(cx,oy+472);ac.quadraticCurveTo(cx+dx*.4,oy+472+dy*.6,cx+dx,oy+300+dy*.6);ac.stroke()
-   }
-   for(let j=0;j<420;j++){
-    const a=rnd()*Math.PI*2,rad=Math.pow(rnd(),.60)
-    const lx=cx+Math.cos(a)*rad*(cw*.42)+(rnd()-.5)*22
-    const ly=oy+212+Math.sin(a)*rad*175+(rnd()-.5)*20
-    if(ly>oy+408||ly<oy+26||lx<ox+18||lx>ox+cw-18)continue
-    const tier=Math.min(3,Math.max(0,Math.floor((1-(ly-oy)/430)*3.4+rnd()*.95)))
-    ac.fillStyle=pal[tier]
-    ac.save();ac.translate(lx,ly);ac.rotate(rnd()*Math.PI)
-    ac.beginPath();ac.ellipse(0,0,11+rnd()*18,6+rnd()*11,0,0,Math.PI*2);ac.fill();ac.restore()
-   }
-  })
+   })
+  }
+  paintCrowns()
   const treeTex=new T.CanvasTexture(atlas);treeTex.colorSpace=T.SRGBColorSpace;treeTex.anisotropy=4
   const leafMat=new T.MeshLambertMaterial({map:treeTex,alphaTest:.40,side:T.DoubleSide,vertexColors:true})
   leafMat.shadowSide=T.DoubleSide
@@ -579,7 +587,24 @@ export async function makeScene(canvas,onStage){
   foliage.receiveShadow=trunks.receiveShadow=sleeves.receiveShadow=true
   cover.visible=false
   scene.add(trunks,sleeves,foliage,shadows,cover)
-  return {leafMat,topMat,cover,shadows}
+  // Keep canopy geometry and all wind animation unchanged across seasons.
+  const original=cover.instanceColor.array.slice()
+  const colors={autumn:['#ae6415','#e69a12','#ffd134','#ffed87'],winter:['#9cb4c8','#c4d7e5','#eaf4fe','#ffffff']}
+  let current
+  function setSeason(season){
+   const palette=colors[season]
+   if(current===palette)return
+   current=palette
+   paintCrowns(palette)
+   treeTex.needsUpdate=true
+   if(!palette)cover.instanceColor.array.set(original)
+   else for(let i=0;i<n;i++){
+    tint.set(palette[2+i%2])
+    cover.setColorAt(i,tint)
+   }
+   cover.instanceColor.needsUpdate=true
+  }
+  return {leafMat,topMat,cover,shadows,setSeason}
  }
  const forest=buildForest(plan.tree_list)
  const classrooms=buildClassrooms(scene,plan.classrooms,pillars)
@@ -677,8 +702,29 @@ export async function makeScene(canvas,onStage){
    renderer.shadowMap.needsUpdate=true
  }
  light(0)
- return {scene,camera,renderer,buildings,surfaces,pillars,classrooms,hall,light,draw(t,walking=false,dt=.016,player=null){
-   ground.material.color.set(0x7d9978).lerp(cityGround,T.MathUtils.smoothstep(camera.position.y,70,345)*(1-evening.value))
+ // Match only planted surfaces. Signs, painted courts and tracks keep their own finish.
+ const planting=[]
+ for(const m of mats){
+  const lawn=/^(场地|草坪|庭院草坪)$/.test(m.name)
+  const tree=/^香樟/.test(m.name)
+  if(lawn||tree||/花坛深绿|连廊灌木深|溪岸灌木|溪岸芦苇|金叶女贞|绿篱/.test(m.name)){
+   planting.push({m,original:m.color.clone(),autumn:lawn?0xc19a50:tree?0xffc32e:0xb68724,
+    winter:lawn?0xd8e3eb:tree?0xf7fbff:0xc3d5df})
+  }
+ }
+ let groundTint=0x7d9978
+ function setSeason(season){
+  forest.setSeason?.(season)
+  surroundings.setSeason(season)
+  groundTint=season==='winter'?0xc6d3dd:season==='autumn'?0xad905d:0x7d9978
+  for(const item of planting){
+   if(item[season])item.m.color.setHex(item[season])
+   else item.m.color.copy(item.original)
+  }
+  if(mirror)mirror.forceUpdate=true
+ }
+ return {wardrobe,setSeason,scene,camera,renderer,buildings,surfaces,pillars,classrooms,hall,light,draw(t,walking=false,dt=.016,player=null){
+   ground.material.color.set(groundTint).lerp(cityGround,T.MathUtils.smoothstep(camera.position.y,70,345)*(1-evening.value))
    scene.fog.density=scene.fog.base*Math.min(1,700/Math.max(700,camera.position.y*1.32))
    const near=walking?.06:Math.max(.12,camera.position.y*.034)
    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}

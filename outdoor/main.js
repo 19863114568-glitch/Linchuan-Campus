@@ -5,6 +5,7 @@ import * as T from 'three'
 import {makeScene,unpack} from './scene.js'
 const $=id=>document.getElementById(id), canvas=$('world')
 const icons={
+ leaf:'M20 3C17 6 9 3 5 9a7 7 0 0 0 10 9c5-3 5-10 5-15ZM3 21 14 10',
  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
  bell:'M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0M12 2v1',
  expand:'M6 9l6 6 6-6',
@@ -53,7 +54,7 @@ async function start(){
    if(loadFill)loadFill.style.width='100%'
   }
  }
- const [gridBuf,{scene,camera,renderer,buildings,surfaces,pillars,classrooms,hall,light,draw}]=await Promise.all([
+ const [gridBuf,{scene,camera,renderer,buildings,surfaces,pillars,classrooms,hall,light,draw,wardrobe,setSeason}]=await Promise.all([
   unpack(mask),
   makeScene(canvas,setLoad),
  ])
@@ -124,7 +125,7 @@ async function start(){
  let current='ALL',walking=false,tour=false,paused=matchMedia('(prefers-reduced-motion)').matches,labels=true,night=0
  let eyeOffset=null,pendingYaw=0,pendingTilt=0
  let yaw=.43,tilt=.72,dist=550,focus=new V(),clock=0,travel=0,stepGoal=null,transition,keys={},joy=[0,0]
- const player=makePlayer(scene),roles=['boy','girl','baby']
+ const player=makePlayer(scene,wardrobe),roles=['boy','girl','baby']
  let steer=0
  let firstPerson=false,followDistance=Infinity
  const eyePitch=.06
@@ -881,23 +882,29 @@ async function start(){
  const chart=document.createElement('canvas');chart.width=1120;chart.height=1100
  const ctx=chart.getContext('2d')
  ctx.scale(2,2);ctx.translate(280,170)
- ctx.fillStyle='#dbe6d8';ctx.fillRect(-280,-170,560,550)
- function line(points,color,w=0){
-  ctx.beginPath();for(let p of points)ctx.lineTo(...p)
-  if(w){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+ const mapColors={spring:['#dbe6d8','#b3cf9e','#79b883'],autumn:['#f0e7d7','#e1c78e','#cb9e52'],winter:['#e1ebf1','#f6fbff','#c5d7e6']}
+ let mapBase
+ function paintMap(season){
+  const [base,lawn,field]=mapColors[season]||mapColors.spring
+  mapBase=base
+  ctx.fillStyle=base;ctx.fillRect(-280,-170,560,550)
+  function line(points,color,w=0){
+   ctx.beginPath();for(let p of points)ctx.lineTo(...p)
+   if(w){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+  }
+  line(plan.boundary,lawn)
+  line([[-200,344],[260,344]],'#fffbed',20)
+  for(const p of plan.paths)line(p,'#fffef1',5)
+  for(const [k,p] of plan.blocks)line(p,k==='TRACK'?'#d28460':k.startsWith('PLAZA')?'#f4edda':/B_|TENNIS/.test(k)?'#84bcb7':'#bb866d')
+  ctx.fillStyle=field;ctx.beginPath();ctx.roundRect(-143,55,87,160,35);ctx.fill()
+  line(plan.river,'#4896b3')
  }
- line(plan.boundary,'#b3cf9e')
- line([[-200,344],[260,344]],'#fffbed',20)
- for(const p of plan.paths)line(p,'#fffef1',5)
- for(const [k,p] of plan.blocks)line(p,k==='TRACK'?'#d28460':k.startsWith('PLAZA')?'#f4edda':/B_|TENNIS/.test(k)?'#84bcb7':'#bb866d')
- ctx.fillStyle='#79b883';ctx.beginPath();ctx.roundRect(-143,55,87,160,35);ctx.fill()
- line(plan.river,'#4896b3')
  const map=$('map'),radar=$('radar'),dots=[]
  function chartDraw(full){
   const c=(full?map:radar).getContext('2d')
   c.save()
   if(!full){const q=walking?1.3:.31;c.translate(180,180);c.scale(q,q);c.translate(-2*(focus.x+280),-2*(focus.z+170))}
-  c.fillStyle='#dbe6d8';c.fillRect(-700,-700,2600,2600);c.drawImage(chart,0,0)
+  c.fillStyle=mapBase;c.fillRect(-700,-700,2600,2600);c.drawImage(chart,0,0)
   if(full){
    dots.length=0;c.font='bold 21px Microsoft Yahei';c.textAlign='center';c.textBaseline='middle'
    for(const [id,n,x,z] of all.slice(1)){
@@ -1081,6 +1088,48 @@ async function start(){
  $('fly').onclick=()=>{stop();visit(current)}
  $('home').onclick=()=>{stop();$('atlas').close();visit('ALL')}
  $('tour').onclick=()=>{if(tour){stop();return}paused=false;tour=true;travel=0;visit('GATE');toast('自动巡游中 · 拖动退出')}
+ const seasons=$('seasonMenu'),seasonButton=$('seasons')
+ let season='spring',uniform='auto'
+ const defaults={spring:'summer',summer:'summer',autumn:'autumn',winter:'winter'}
+ let lastSeason,lastUniform
+ function applySeason(){
+  if(lastSeason!==season){
+   setSeason(season)
+   paintMap(season)
+   chartDraw(false)
+   lastSeason=season
+  }
+  const choice=uniform==='auto'?defaults[season]:uniform
+  if(lastUniform!==choice)wardrobe.forEach(change=>change(choice))
+  lastUniform=choice
+  for(const b of seasons.querySelectorAll('button')){
+   b.setAttribute('aria-pressed',String(b.dataset.season===season||b.dataset.uniform===uniform))
+  }
+  $('seasonName').textContent=seasons.querySelector('[data-season="'+season+'"]').textContent+'季'
+  $('uniformName').textContent=seasons.querySelector('[data-uniform="'+choice+'"]').textContent
+ }
+ function showSeasons(open){
+  seasons.hidden=!open
+  seasonButton.setAttribute('aria-expanded',String(open))
+ }
+ seasonButton.onclick=()=>{
+  if(!$('scheduleMenu').hidden)$('scheduleToggle').click()
+  showSeasons(seasons.hidden)
+ }
+ seasons.onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.dataset.season)season=b.dataset.season
+  if(b.dataset.uniform)uniform=b.dataset.uniform
+  applySeason()
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(!seasons.hidden&&!seasons.contains(e.target)&&!seasonButton.contains(e.target))showSeasons(false)
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'||e.code==='KeyH')showSeasons(false)
+ })
+ applySeason()
  campusClock(i=>{if(night!==i){night=i;light(i)}},toast)
  $('light').onclick=()=>{night=(night+1)%3;light(night);toast(['晴昼','落日','夜色'][night])}
  $('tags').onclick=()=>{labels=!labels;$('tags').classList.toggle('active',labels);toast(labels?'显示地标':'隐藏地标')}
@@ -1209,7 +1258,7 @@ async function start(){
   requestAnimationFrame(loop)
  }
  loop(last);$('load').remove()
- if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ if(window.__campusUrl&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
  if(params.has('map'))$('search').click()
 }
 start().catch(e=>{console.error(e);$('load').textContent='加载失败，请使用支持 WebGL 2 的浏览器并开启硬件加速。'})
