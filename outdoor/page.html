@@ -27,6 +27,7 @@
 </div>
 <button id="scheduleToggle" data-icon="expand" aria-label="调整时间、倍速与铃声试听" aria-expanded="false" aria-controls="scheduleMenu"></button>
 <div id="scheduleMenu" class="panel" hidden>
+<div class="scheduleCol">
 <div class="scheduleTitle"><label for="timeSlider">校园时间</label><small id="dayPeriod">07:50 · 晴昼</small></div>
 <input id="timeSlider" type="range" min="470" max="1320" step="10" value="470" aria-valuetext="07:50">
 <div id="timeActions"><button id="earlier" disabled>−10 分</button><button id="runTime">开始</button><button id="later">+10 分</button></div>
@@ -34,10 +35,13 @@
 <div id="rates" role="group" aria-label="时间倍速">
 <button data-rate="10" aria-pressed="true">10 倍</button><button data-rate="20" aria-pressed="false">20 倍</button><button data-rate="40" aria-pressed="false">40 倍</button>
 </div>
+</div>
+<div class="scheduleCol">
 <div class="scheduleTitle">铃声试听<small id="bellStatus" role="status">自动铃声已关</small></div>
 <div id="samples"><button data-sound="start" aria-pressed="false">上课铃声</button><button data-sound="end" aria-pressed="false">下课铃声</button></div>
 <div class="scheduleTitle volumeTitle"><label for="bellVolume">铃声音量</label><output id="volumeValue" for="bellVolume">100%</output></div>
 <input id="bellVolume" type="range" min="0" max="100" value="100">
+</div>
 </div>
 </section>
 <section id="place" class="panel">

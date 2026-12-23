@@ -46,6 +46,18 @@ export function campusClock(setLight,toast){
   source=playing=null
   samples.forEach(b=>press(b,false))
  }
+ async function loadBell(kind){
+  if(files[kind])return files[kind].slice().buffer
+  const urls=typeof bellUrls!=='undefined'?bellUrls[kind]:null
+  if(!urls)throw Error('Missing bell asset')
+  for(const u of urls){
+   try{
+    const r=await fetch(u,/^https?:/.test(u)?{mode:'cors'}:undefined)
+    if(r.ok)return await r.arrayBuffer()
+   }catch{}
+  }
+  throw Error('Bell fetch failed')
+ }
  async function play(kind){
   stopSound()
   const ticket=request
@@ -53,7 +65,7 @@ export function campusClock(setLight,toast){
    const context=prepare()
    playing=kind
    samples.forEach(b=>press(b,b.dataset.sound===kind))
-   decoded[kind]??=audio.decodeAudioData(files[kind].slice().buffer)
+   decoded[kind]??=loadBell(kind).then(buf=>audio.decodeAudioData(buf))
    const buffer=await decoded[kind]
    if(ticket!==request)return
    if(context.state!=='running'){
